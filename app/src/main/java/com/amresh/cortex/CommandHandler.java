@@ -40,6 +40,9 @@ public class CommandHandler {
             "\\b(?:and\\s+)?save\\s+(?:this\\s+|it\\s+)?as\\s+(?:a\\s+|an\\s+)?(task|reminder|memory|note|memo)\\b[.,]?",
             Pattern.CASE_INSENSITIVE);
     private static final Pattern REMIND = Pattern.compile("\\bremind\\s+me\\b", Pattern.CASE_INSENSITIVE);
+    /** Only when one of these words is said does a time in a memory become a reminder. */
+    private static final Pattern REMIND_WORD = Pattern.compile(
+            "\\b(?:remind|reminder|notify|alert)\\b", Pattern.CASE_INSENSITIVE);
     private static final Pattern MEM_KEY = Pattern.compile("\\b(?:remember|note|memo)\\b", Pattern.CASE_INSENSITIVE);
     /** "remember that ...", "note down ...", "make a note that ..." at the start of a memory. */
     private static final Pattern MEM_STRIP = Pattern.compile(
@@ -133,9 +136,23 @@ public class CommandHandler {
         m.createdAt = now;
         m.updatedAt = now;
 
-        final Context appCtx = app;
-        AppDatabase.IO.execute(() -> AppDatabase.get(appCtx).memoryDao().insert(m));
+        // "... remind me at 5 pm, save as memory": the time that was told becomes the reminder.
+        // Without a reminder word the memory stays silent, even if it contains a time.
+        if (REMIND_WORD.matcher(text).find()) {
+            long at = TimeParser.parse(text).dueMillis;
+            if (at > now) m.remindAt = at;
+        }
 
+        final Context appCtx = app;
+        AppDatabase.IO.execute(() -> {
+            m.id = AppDatabase.get(appCtx).memoryDao().insert(m);
+            AlarmScheduler.scheduleMemory(appCtx, m);
+        });
+
+        if (m.remindAt > 0) {
+            return new Result(Kind.MEMORY, app.getString(R.string.cmd_memory_saved_remind, m.title,
+                    DateFormat.format("EEE, d MMM, h:mm a", m.remindAt)));
+        }
         return new Result(Kind.MEMORY, app.getString(R.string.cmd_memory_saved, m.title));
     }
 

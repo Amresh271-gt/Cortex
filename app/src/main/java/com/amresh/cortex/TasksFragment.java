@@ -143,8 +143,23 @@ public class TasksFragment extends Fragment implements TaskAdapter.Listener {
         });
     }
 
+    /** Long press on a task: Edit or Delete. */
     @Override
-    public void onEdit(final Task task) {
+    public void onLongPress(final Task task) {
+        String[] options = {getString(R.string.edit), getString(R.string.delete)};
+        new AlertDialog.Builder(requireContext())
+                .setTitle(task.title)
+                .setItems(options, (d, which) -> {
+                    if (which == 0) {
+                        onEdit(task);
+                    } else {
+                        onDelete(task);
+                    }
+                })
+                .show();
+    }
+
+    private void onEdit(final Task task) {
         final Context app = requireContext().getApplicationContext();
         View view = LayoutInflater.from(requireContext()).inflate(R.layout.dialog_edit_task, null);
         final EditText etTitle = view.findViewById(R.id.etEditTitle);
@@ -215,8 +230,7 @@ public class TasksFragment extends Fragment implements TaskAdapter.Listener {
         }
     }
 
-    @Override
-    public void onDelete(final Task task) {
+    private void onDelete(final Task task) {
         final Context app = requireContext().getApplicationContext();
         // Deleting moves the task to the recycle bin; it is removed for good after 15 days.
         task.deletedAt = System.currentTimeMillis();

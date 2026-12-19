@@ -47,16 +47,16 @@
 
     </LinearLayout>
 
-    <!-- Floating schedule button: drag it anywhere, tap it to open today's schedule. -->
+    <!-- Floating Assistant button: drag it anywhere, tap it to open the Assistant full screen. -->
     <com.google.android.material.floatingactionbutton.FloatingActionButton
-        android:id="@+id/fabSchedule"
+        android:id="@+id/fabAssistant"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_gravity="bottom|start"
-        android:layout_marginStart="16dp"
-        android:layout_marginBottom="88dp"
-        android:contentDescription="@string/menu_schedule"
+        android:layout_gravity="bottom|end"
+        android:layout_marginEnd="16dp"
+        android:layout_marginBottom="150dp"
+        android:contentDescription="@string/fab_assistant"
         app:fabSize="mini"
-        app:srcCompat="@drawable/ic_schedule" />
+        app:srcCompat="@drawable/ic_assistant" />
 
 </FrameLayout>

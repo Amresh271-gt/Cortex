@@ -26,7 +26,7 @@ import java.util.ArrayList;
 import java.util.Locale;
 
 /**
- * Middle tab: talk or type to Cortex. Every request goes through CommandHandler, so
+ * Full-screen Assistant (opened from the floating button): talk or type to Cortex. Every request goes through CommandHandler, so
  * "remind me ..." saves a task, "remember ..." saves a memory, and anything else is an
  * Assistance request (open an app, go home). Replies are shown, and spoken when the
  * request was made by voice.

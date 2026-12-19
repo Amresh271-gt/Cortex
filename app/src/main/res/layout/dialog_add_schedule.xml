@@ -43,4 +43,12 @@
             android:text="@string/schedule_any_time" />
     </LinearLayout>
 
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:alpha="0.6"
+        android:text="@string/schedule_any_time_note"
+        android:textSize="12sp" />
+
 </LinearLayout>

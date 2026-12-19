@@ -47,4 +47,11 @@ public interface ScheduleDao {
 
     @Query("DELETE FROM schedule_entries WHERE archivedAt > 0")
     int deleteAllArchived();
+
+    @Query("SELECT * FROM schedule_entries WHERE id = :id LIMIT 1")
+    ScheduleEntry getById(long id);
+
+    /** Entries the user added by hand that can still need a reminder (used after a reboot). */
+    @Query("SELECT * FROM schedule_entries WHERE taskId = 0 AND archivedAt = 0 AND hidden = 0 AND done = 0")
+    List<ScheduleEntry> getActiveManual();
 }

@@ -1,9 +1,10 @@
 package com.amresh.cortex;
 
+import androidx.room.ColumnInfo;
 import androidx.room.Entity;
 import androidx.room.PrimaryKey;
 
-/** A saved fact or piece of info. Unlike a Task it has no time and never sends a reminder. */
+/** A saved fact or piece of info. It only sends a notification when a reminder time was told or set. */
 @Entity(tableName = "memories")
 public class Memory {
     @PrimaryKey(autoGenerate = true)
@@ -24,4 +25,8 @@ public class Memory {
 
     /** Epoch millis. Used to sort, newest first. */
     public long updatedAt;
+
+    /** When to send a one-time notification (epoch millis), or 0 for no reminder. */
+    @ColumnInfo(defaultValue = "0")
+    public long remindAt;
 }

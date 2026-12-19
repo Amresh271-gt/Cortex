@@ -62,6 +62,7 @@ public class BackupManager {
             o.put("pinned", m.pinned);
             o.put("createdAt", m.createdAt);
             o.put("updatedAt", m.updatedAt);
+            o.put("remindAt", m.remindAt);
             memArr.put(o);
         }
         root.put("memories", memArr);
@@ -163,7 +164,9 @@ public class BackupManager {
                 m.pinned = o.optBoolean("pinned", false);
                 m.createdAt = o.optLong("createdAt", now);
                 m.updatedAt = o.optLong("updatedAt", m.createdAt);
-                db.memoryDao().insert(m);
+                m.remindAt = o.optLong("remindAt", 0);
+                m.id = db.memoryDao().insert(m);
+                AlarmScheduler.scheduleMemory(ctx, m); // only if the reminder time is still ahead
                 r.memAdded++;
             }
         }

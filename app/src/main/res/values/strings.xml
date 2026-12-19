@@ -9,9 +9,11 @@
     <string name="close">Close</string>
     <string name="copy">Copy</string>
     <string name="edit">Edit</string>
+    <string name="delete">Delete</string>
 
     <!-- Bottom tabs -->
     <string name="tab_tasks">Tasks</string>
+    <string name="tab_schedule">Schedule</string>
     <string name="tab_assistant">Assistant</string>
     <string name="tab_memory">Memory</string>
 
@@ -28,12 +30,16 @@
     <string name="hint_notes">Notes (optional)</string>
     <string name="set_time">Set date &amp; time</string>
     <string name="clear_time">No time</string>
+    <string name="tasks_hint">Long press a task for options (edit, delete)</string>
     <string name="moved_to_bin">Moved to recycle bin (kept for 15 days)</string>
 
     <!-- Notifications -->
     <string name="notif_channel">Task reminders</string>
     <string name="notif_title">Task reminder</string>
     <string name="notif_title_again">Reminder again</string>
+    <string name="notif_title_schedule">Schedule reminder</string>
+    <string name="notif_title_schedule_again">Schedule reminder again</string>
+    <string name="notif_title_memory">Memory reminder</string>
 
     <!-- Menu -->
     <string name="menu_bin">Recycle bin</string>
@@ -75,11 +81,22 @@
     <string name="schedule_from_task">From your tasks</string>
     <string name="schedule_added_here">Added here</string>
     <string name="schedule_remove">Remove from schedule</string>
+    <string name="schedule_hint">Long press an entry for options</string>
+    <string name="schedule_mark_done">Mark as done</string>
+    <string name="schedule_mark_undone">Mark as not done</string>
+    <string name="schedule_edit">Edit</string>
+    <string name="schedule_edit_title">Edit schedule entry</string>
+    <string name="schedule_move">Move to another day</string>
+    <string name="schedule_moved">Moved to %1$s</string>
+    <string name="schedule_remove_entry">Remove</string>
+    <string name="schedule_any_time_note">With no time set, the reminder comes at 9:00 am.</string>
     <string name="schedule_removed">Removed from the schedule</string>
     <string name="schedule_removed_task">Removed from the schedule. The task is still in your task list.</string>
 
     <!-- Profile and life counter -->
     <string name="profile_title">Profile</string>
+    <string name="profile_prefs">Preferences</string>
+    <string name="profile_data">Data</string>
     <string name="profile_name_label">Name (used in the greeting)</string>
     <string name="profile_birth_label">Date and time of birth</string>
     <string name="profile_set_date">Set date</string>
@@ -133,7 +150,7 @@
 
     <!-- Memory -->
     <string name="mem_title">Memory</string>
-    <string name="mem_info">Keep facts and info you want to remember. These never send reminders. Tap a memory to read it.</string>
+    <string name="mem_info">Keep facts and info you want to remember. Tap a memory to read it, long press for more options. A memory only sends a notification if a reminder time is set.</string>
     <string name="mem_search_hint">Search memories</string>
     <string name="mem_empty">Nothing saved yet. Tap + to add a memory.</string>
     <string name="mem_add">Add memory</string>
@@ -154,6 +171,21 @@
     <string name="mem_no_match">No memories match your search</string>
     <string name="mem_delete_yes">Delete</string>
     <string name="mem_no_content">No more details saved.</string>
+    <string name="mem_opt_unpin">Unpin</string>
+    <string name="mem_opt_set_reminder">Set reminder</string>
+    <string name="mem_opt_change_reminder">Change reminder</string>
+    <string name="mem_opt_clear_reminder">Clear reminder</string>
+    <string name="mem_reminder_none">No reminder</string>
+    <string name="mem_reminder_label">Reminder: %1$s</string>
+    <string name="mem_remind_set">Set time</string>
+    <string name="mem_remind_clear">No reminder</string>
+    <string name="mem_remind_past">Please pick a time in the future</string>
+    <string name="mem_reminder_set">Reminder set for %1$s</string>
+    <string name="mem_reminder_cleared">Reminder cleared</string>
+    <string name="mem_remind_found_title">Time found in this memory</string>
+    <string name="mem_remind_found_msg">Remind you on %1$s?</string>
+    <string name="mem_remind_use">Use this time</string>
+    <string name="mem_remind_other">Pick another</string>
 
     <!-- Voice commands / Assistant -->
     <string name="cmd_tile_label">Cortex voice</string>
@@ -161,6 +193,9 @@
     <string name="cmd_task_set_time">Reminder set: %1$s (%2$s)</string>
     <string name="cmd_memory_saved">Saved to Memory: %1$s</string>
     <string name="cmd_nothing_to_save">I did not catch what to save.</string>
+    <string name="assistant_title">Assistant</string>
+    <string name="fab_assistant">Open Assistant</string>
+    <string name="cmd_memory_saved_remind">Saved to Memory: %1$s (reminder %2$s)</string>
     <string name="assistant_hint_title">Talk or type to Cortex</string>
     <string name="assistant_hint_examples">Try:\n• \"Remind me to call Mom at 6 pm\" → saves a task\n• \"Remember my locker number is 42\" → saves a memory\n• \"Open WhatsApp\" → opens an app\n• \"Go home\" or \"Close\" → goes to the home screen</string>
     <string name="assistant_input_hint">Type a command</string>

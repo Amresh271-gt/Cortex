@@ -17,6 +17,9 @@ public class ScheduleManager {
 
     public static final int DAYS = 7;
 
+    /** A manual entry with no time gets its reminder at this hour (9:00 am) of its day. */
+    public static final int DEFAULT_REMINDER_HOUR = 9;
+
     /** Past schedules stay in the schedule bin this long (same 15 days as deleted tasks). */
     public static final long BIN_RETENTION_MILLIS = AppDatabase.BIN_RETENTION_MILLIS;
 
@@ -36,6 +39,31 @@ public class ScheduleManager {
         Calendar c = Calendar.getInstance();
         c.setTimeInMillis(dayStart);
         c.add(Calendar.DAY_OF_YEAR, days);
+        return c.getTimeInMillis();
+    }
+
+    /** When the reminder of a manual entry fires: its own time, or 9:00 am of its day. */
+    public static long reminderTime(ScheduleEntry e) {
+        if (e.timeMillis > 0) return e.timeMillis;
+        Calendar c = Calendar.getInstance();
+        c.setTimeInMillis(e.dayStart);
+        c.set(Calendar.HOUR_OF_DAY, DEFAULT_REMINDER_HOUR);
+        c.set(Calendar.MINUTE, 0);
+        c.set(Calendar.SECOND, 0);
+        c.set(Calendar.MILLISECOND, 0);
+        return c.getTimeInMillis();
+    }
+
+    /** The same clock time (hour and minute) on another day. */
+    public static long shiftToDay(long timeMillis, long newDayStart) {
+        Calendar old = Calendar.getInstance();
+        old.setTimeInMillis(timeMillis);
+        Calendar c = Calendar.getInstance();
+        c.setTimeInMillis(newDayStart);
+        c.set(Calendar.HOUR_OF_DAY, old.get(Calendar.HOUR_OF_DAY));
+        c.set(Calendar.MINUTE, old.get(Calendar.MINUTE));
+        c.set(Calendar.SECOND, 0);
+        c.set(Calendar.MILLISECOND, 0);
         return c.getTimeInMillis();
     }
 

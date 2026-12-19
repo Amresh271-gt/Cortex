@@ -34,13 +34,4 @@
             android:textSize="12sp" />
     </LinearLayout>
 
-    <Button
-        android:id="@+id/btnSchedRemove"
-        style="?android:attr/borderlessButtonStyle"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:contentDescription="@string/schedule_remove"
-        android:minWidth="48dp"
-        android:text="✕" />
-
 </LinearLayout>

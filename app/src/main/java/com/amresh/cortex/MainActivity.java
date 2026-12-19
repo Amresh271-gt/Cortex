@@ -5,24 +5,20 @@ import android.app.AlarmManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
-import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.view.Menu;
-import android.view.MotionEvent;
 import android.view.MenuItem;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
-import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.appcompat.app.AppCompatDelegate;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentActivity;
@@ -31,56 +27,40 @@ import androidx.viewpager2.widget.ViewPager2;
 
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 
-import org.json.JSONException;
-
-import java.io.ByteArrayOutputStream;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.OutputStream;
-import java.nio.charset.StandardCharsets;
-import java.text.SimpleDateFormat;
 import java.util.Calendar;
-import java.util.Date;
 import java.util.List;
-import java.util.Locale;
 
 /**
- * Cortex main screen: greeting on top, three tabs below (Tasks | Assistant | Memory),
- * switched by tapping the bottom bar or swiping. The top menu holds the settings.
- * A small floating button (drag it anywhere) opens today's schedule.
+ * Cortex main screen: greeting on top, three tabs below (Tasks | Schedule | Memory), switched by
+ * tapping the bottom bar or swiping. The only item in the top bar is Profile (settings, backup
+ * and the recycle bin are inside it). A small floating button (drag it anywhere) opens the
+ * Assistant full screen.
  */
 public class MainActivity extends AppCompatActivity {
 
-    private static final int[] NIGHT_MODES = {
-            AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM,
-            AppCompatDelegate.MODE_NIGHT_NO,
-            AppCompatDelegate.MODE_NIGHT_YES
-    };
-
-    /** Choices for the second reminder gap, in minutes. 0 means off. */
-    private static final int[] SECOND_GAPS = {0, 10, 15, 30, 45, 60};
+    /** Extra that tells the screen which tab to open (used by notifications). */
+    public static final String EXTRA_TAB = "open_tab";
+    public static final int TAB_TASKS = 0;
+    public static final int TAB_SCHEDULE = 1;
+    public static final int TAB_MEMORY = 2;
 
     private AppDatabase db;
     private TextView tvGreeting, tvSubtitle;
+    private ViewPager2 pager;
+    private BottomNavigationView bottomNav;
+
+    /** Accent in use when this screen was built; if it changed in Profile we rebuild on return. */
+    private int builtWithAccent;
 
     private final ActivityResultLauncher<String> notifPermission =
             registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> { });
-
-    private final ActivityResultLauncher<String> exportLauncher =
-            registerForActivityResult(new ActivityResultContracts.CreateDocument("application/json"), uri -> {
-                if (uri != null) doExport(uri);
-            });
-
-    private final ActivityResultLauncher<String[]> importLauncher =
-            registerForActivityResult(new ActivityResultContracts.OpenDocument(), uri -> {
-                if (uri != null) doImport(uri);
-            });
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         ThemeHelper.apply(this);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
+        builtWithAccent = Prefs.getAccent(this);
 
         db = AppDatabase.get(this);
         ReminderReceiver.createChannel(this);
@@ -96,7 +76,7 @@ public class MainActivity extends AppCompatActivity {
         db.taskDao().observeActive().observe(this, this::updateSubtitle);
 
         setupTabs();
-        setupScheduleButton();
+        setupAssistantButton();
         askForPermissions();
 
         // Past schedules move to the bin and today's tasks are pulled into the schedule.
@@ -113,24 +93,40 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        if (Prefs.getAccent(this) != builtWithAccent) {
+            recreate(); // accent colour was changed in Profile
+            return;
+        }
         updateGreeting();
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        if (pager != null) pager.setCurrentItem(requestedTab(), false);
+    }
+
+    private int requestedTab() {
+        int tab = getIntent() == null ? TAB_TASKS : getIntent().getIntExtra(EXTRA_TAB, TAB_TASKS);
+        return tab >= TAB_TASKS && tab <= TAB_MEMORY ? tab : TAB_TASKS;
     }
 
     // ------------------------------------------------------------------ tabs
 
-    /** Tab order from the user's side: Task (left), Assistant (middle), Memory (right). */
+    /** Tab order from the user's side: Tasks (left), Schedule (middle), Memory (right). */
     private void setupTabs() {
-        final ViewPager2 pager = findViewById(R.id.pager);
-        final BottomNavigationView bottomNav = findViewById(R.id.bottomNav);
+        pager = findViewById(R.id.pager);
+        bottomNav = findViewById(R.id.bottomNav);
 
         pager.setAdapter(new FragmentStateAdapter((FragmentActivity) this) {
             @NonNull
             @Override
             public Fragment createFragment(int position) {
                 switch (position) {
-                    case 1:
-                        return new AssistantFragment();
-                    case 2:
+                    case TAB_SCHEDULE:
+                        return new ScheduleFragment();
+                    case TAB_MEMORY:
                         return new MemoryFragment();
                     default:
                         return new TasksFragment();
@@ -147,11 +143,11 @@ public class MainActivity extends AppCompatActivity {
         bottomNav.setOnItemSelectedListener(item -> {
             int id = item.getItemId();
             if (id == R.id.nav_tasks) {
-                pager.setCurrentItem(0, true);
-            } else if (id == R.id.nav_assistant) {
-                pager.setCurrentItem(1, true);
+                pager.setCurrentItem(TAB_TASKS, true);
+            } else if (id == R.id.nav_schedule) {
+                pager.setCurrentItem(TAB_SCHEDULE, true);
             } else if (id == R.id.nav_memory) {
-                pager.setCurrentItem(2, true);
+                pager.setCurrentItem(TAB_MEMORY, true);
             }
             return true;
         });
@@ -160,22 +156,24 @@ public class MainActivity extends AppCompatActivity {
         pager.registerOnPageChangeCallback(new ViewPager2.OnPageChangeCallback() {
             @Override
             public void onPageSelected(int position) {
-                int id = position == 1 ? R.id.nav_assistant
-                        : position == 2 ? R.id.nav_memory : R.id.nav_tasks;
+                int id = position == TAB_SCHEDULE ? R.id.nav_schedule
+                        : position == TAB_MEMORY ? R.id.nav_memory : R.id.nav_tasks;
                 bottomNav.setSelectedItemId(id);
             }
         });
+
+        pager.setCurrentItem(requestedTab(), false);
     }
 
-    // ------------------------------------------------- floating schedule button
+    // ------------------------------------------------- floating Assistant button
 
     /**
-     * The round button over the screen: a tap opens today's schedule, dragging moves it.
+     * The round button over the screen: a tap opens the Assistant full screen, dragging moves it.
      * Its position is remembered (as a fraction of the screen, so it survives rotation).
      */
-    private void setupScheduleButton() {
+    private void setupAssistantButton() {
         final View root = findViewById(R.id.root);
-        final View fab = findViewById(R.id.fabSchedule);
+        final View fab = findViewById(R.id.fabAssistant);
         final int slop = ViewConfiguration.get(this).getScaledTouchSlop();
 
         // Put it back where it was left last time.
@@ -226,7 +224,7 @@ public class MainActivity extends AppCompatActivity {
                 }
             }
         });
-        fab.setOnClickListener(v -> startActivity(new Intent(this, ScheduleActivity.class)));
+        fab.setOnClickListener(v -> startActivity(new Intent(this, AssistantActivity.class)));
     }
 
     // ---------------------------------------------------------------- menu
@@ -239,34 +237,8 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     public boolean onOptionsItemSelected(MenuItem item) {
-        int id = item.getItemId();
-        if (id == R.id.menu_schedule) {
-            startActivity(new Intent(this, ScheduleActivity.class));
-            return true;
-        } else if (id == R.id.menu_profile) {
+        if (item.getItemId() == R.id.menu_profile) {
             startActivity(new Intent(this, ProfileActivity.class));
-            return true;
-        } else if (id == R.id.menu_bin) {
-            startActivity(new Intent(this, BinActivity.class));
-            return true;
-        } else if (id == R.id.menu_second_reminder) {
-            showSecondReminderDialog();
-            return true;
-        } else if (id == R.id.menu_spoken) {
-            showSpokenDialog();
-            return true;
-        } else if (id == R.id.menu_theme_mode) {
-            showThemeModeDialog();
-            return true;
-        } else if (id == R.id.menu_accent) {
-            showAccentDialog();
-            return true;
-        } else if (id == R.id.menu_backup) {
-            String stamp = new SimpleDateFormat("yyyyMMdd", Locale.US).format(new Date());
-            exportLauncher.launch("Cortex-backup-" + stamp + ".json");
-            return true;
-        } else if (id == R.id.menu_restore) {
-            importLauncher.launch(new String[]{"*/*"});
             return true;
         }
         return super.onOptionsItemSelected(item);
@@ -299,168 +271,6 @@ public class MainActivity extends AppCompatActivity {
         } else {
             tvSubtitle.setText(getResources().getQuantityString(R.plurals.subtitle_left, left, left));
         }
-    }
-
-    // ------------------------------------------------- reminder + voice settings
-
-    /** Choose how long after the first reminder the second one comes (or turn it off). */
-    private void showSecondReminderDialog() {
-        int current = Prefs.isSecondReminderOn(this) ? Prefs.getSecondReminderGapMin(this) : 0;
-        int checked = -1;
-        String[] names = new String[SECOND_GAPS.length];
-        for (int i = 0; i < SECOND_GAPS.length; i++) {
-            int m = SECOND_GAPS[i];
-            if (m == 0) {
-                names[i] = getString(R.string.second_off);
-            } else if (m == Prefs.DEFAULT_SECOND_GAP_MIN) {
-                names[i] = getString(R.string.second_after_default, m);
-            } else {
-                names[i] = getString(R.string.second_after, m);
-            }
-            if (m == current) checked = i;
-        }
-
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.menu_second_reminder)
-                .setSingleChoiceItems(names, checked, (d, which) -> {
-                    int m = SECOND_GAPS[which];
-                    if (m == 0) {
-                        Prefs.setSecondReminderOn(this, false);
-                        Toast.makeText(this, R.string.second_set_off, Toast.LENGTH_SHORT).show();
-                    } else {
-                        Prefs.setSecondReminderOn(this, true);
-                        Prefs.setSecondReminderGapMin(this, m);
-                        Toast.makeText(this, getString(R.string.second_set_on, m), Toast.LENGTH_SHORT).show();
-                    }
-                    d.dismiss();
-                })
-                .setNegativeButton(R.string.cancel, null)
-                .show();
-    }
-
-    private void showSpokenDialog() {
-        String[] names = {getString(R.string.spoken_on), getString(R.string.spoken_off)};
-        int checked = Prefs.isSpokenOn(this) ? 0 : 1;
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.menu_spoken)
-                .setSingleChoiceItems(names, checked, (d, which) -> {
-                    Prefs.setSpokenOn(this, which == 0);
-                    d.dismiss();
-                })
-                .setNegativeButton(R.string.cancel, null)
-                .show();
-    }
-
-    // ---------------------------------------------------------------- theme
-
-    private void showThemeModeDialog() {
-        int current = Prefs.getNightMode(this);
-        int checked = 0;
-        for (int i = 0; i < NIGHT_MODES.length; i++) {
-            if (NIGHT_MODES[i] == current) checked = i;
-        }
-        String[] names = {
-                getString(R.string.mode_system), getString(R.string.mode_light), getString(R.string.mode_dark)
-        };
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.menu_theme_mode)
-                .setSingleChoiceItems(names, checked, (d, which) -> {
-                    Prefs.setNightMode(this, NIGHT_MODES[which]);
-                    d.dismiss();
-                    AppCompatDelegate.setDefaultNightMode(NIGHT_MODES[which]);
-                })
-                .setNegativeButton(R.string.cancel, null)
-                .show();
-    }
-
-    private void showAccentDialog() {
-        String[] names = {
-                getString(R.string.accent_purple), getString(R.string.accent_teal),
-                getString(R.string.accent_blue), getString(R.string.accent_orange),
-                getString(R.string.accent_pink)
-        };
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.menu_accent)
-                .setSingleChoiceItems(names, Prefs.getAccent(this), (d, which) -> {
-                    Prefs.setAccent(this, which);
-                    d.dismiss();
-                    recreate();
-                })
-                .setNegativeButton(R.string.cancel, null)
-                .show();
-    }
-
-    // ------------------------------------------------------- backup/restore
-
-    private void doExport(final Uri uri) {
-        final Context app = getApplicationContext();
-        AppDatabase.IO.execute(() -> {
-            try {
-                List<Task> all = db.taskDao().getAll();
-                List<Memory> memories = db.memoryDao().getAll();
-                String json = BackupManager.export(app, all, memories);
-                try (OutputStream os = getContentResolver().openOutputStream(uri, "wt")) {
-                    if (os == null) throw new IOException("No output stream");
-                    os.write(json.getBytes(StandardCharsets.UTF_8));
-                }
-                toast(getString(R.string.backup_done_mem, all.size(), memories.size()));
-            } catch (Exception e) {
-                toast(getString(R.string.backup_failed));
-            }
-        });
-    }
-
-    /** Restores a Cortex backup, or a backup made by the old Task Reminder app. */
-    private void doImport(final Uri uri) {
-        final Context app = getApplicationContext();
-        AppDatabase.IO.execute(() -> {
-            try {
-                String json = readAll(uri);
-                final BackupManager.Result r = BackupManager.importJson(app, db, json);
-                runOnUiThread(() -> applyRestoredSettings(r));
-                toast(getString(R.string.restore_done_mem, r.added, r.skipped, r.memAdded, r.memSkipped));
-            } catch (JSONException e) {
-                toast(getString(R.string.restore_bad_file));
-            } catch (Exception e) {
-                toast(getString(R.string.restore_failed));
-            }
-        });
-    }
-
-    private String readAll(Uri uri) throws IOException {
-        try (InputStream in = getContentResolver().openInputStream(uri)) {
-            if (in == null) throw new IOException("No input stream");
-            ByteArrayOutputStream out = new ByteArrayOutputStream();
-            byte[] buf = new byte[8192];
-            int n;
-            while ((n = in.read(buf)) > 0) {
-                out.write(buf, 0, n);
-                if (out.size() > 5 * 1024 * 1024) throw new IOException("File too large");
-            }
-            return new String(out.toByteArray(), StandardCharsets.UTF_8);
-        }
-    }
-
-    private void applyRestoredSettings(BackupManager.Result r) {
-        boolean recreateNeeded = false;
-        if (r.userName != null) {
-            Prefs.setName(this, r.userName);
-            updateGreeting();
-        }
-        if (r.accent != null && r.accent != Prefs.getAccent(this)) {
-            Prefs.setAccent(this, r.accent);
-            recreateNeeded = true;
-        }
-        if (r.nightMode != null && r.nightMode != Prefs.getNightMode(this)) {
-            Prefs.setNightMode(this, r.nightMode);
-            AppCompatDelegate.setDefaultNightMode(r.nightMode); // recreates the activity itself
-            recreateNeeded = false;
-        }
-        if (recreateNeeded) recreate();
-    }
-
-    private void toast(final String message) {
-        runOnUiThread(() -> Toast.makeText(this, message, Toast.LENGTH_LONG).show());
     }
 
     // ----------------------------------------------------------- permissions

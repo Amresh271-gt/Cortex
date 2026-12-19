@@ -5,7 +5,6 @@ import android.text.format.DateFormat;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.Button;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -14,11 +13,11 @@ import androidx.recyclerview.widget.RecyclerView;
 import java.util.ArrayList;
 import java.util.List;
 
-/** One day of the schedule as a list: time, title, where it came from, and a remove button. */
+/** One day of the schedule as a list: time, title and where it came from. Long press for options. */
 public class ScheduleAdapter extends RecyclerView.Adapter<ScheduleAdapter.Holder> {
 
     public interface Listener {
-        void onRemove(ScheduleEntry entry);
+        void onLongPress(ScheduleEntry entry);
     }
 
     private final List<ScheduleEntry> items = new ArrayList<>();
@@ -56,7 +55,10 @@ public class ScheduleAdapter extends RecyclerView.Adapter<ScheduleAdapter.Holder
         }
 
         h.source.setText(e.taskId > 0 ? R.string.schedule_from_task : R.string.schedule_added_here);
-        h.remove.setOnClickListener(v -> listener.onRemove(e));
+        h.itemView.setOnLongClickListener(v -> {
+            listener.onLongPress(e);
+            return true;
+        });
     }
 
     @Override
@@ -68,14 +70,12 @@ public class ScheduleAdapter extends RecyclerView.Adapter<ScheduleAdapter.Holder
         final TextView time;
         final TextView title;
         final TextView source;
-        final Button remove;
 
         Holder(View v) {
             super(v);
             time = v.findViewById(R.id.tvSchedItemTime);
             title = v.findViewById(R.id.tvSchedItemTitle);
             source = v.findViewById(R.id.tvSchedItemSource);
-            remove = v.findViewById(R.id.btnSchedRemove);
         }
     }
 }

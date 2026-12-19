@@ -4,7 +4,6 @@ import android.text.format.DateFormat;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.TextView;
 
@@ -19,9 +18,8 @@ public class TaskAdapter extends RecyclerView.Adapter<TaskAdapter.Holder> {
     public interface Listener {
         void onToggle(Task task, boolean done);
 
-        void onEdit(Task task);
-
-        void onDelete(Task task);
+        /** Long press on a task: the options (edit, delete) are shown by the screen. */
+        void onLongPress(Task task);
     }
 
     private final List<Task> items = new ArrayList<>();
@@ -68,8 +66,10 @@ public class TaskAdapter extends RecyclerView.Adapter<TaskAdapter.Holder> {
         h.check.setOnCheckedChangeListener(null);
         h.check.setChecked(t.done);
         h.check.setOnCheckedChangeListener((b, checked) -> listener.onToggle(t, checked));
-        h.edit.setOnClickListener(v -> listener.onEdit(t));
-        h.delete.setOnClickListener(v -> listener.onDelete(t));
+        h.itemView.setOnLongClickListener(v -> {
+            listener.onLongPress(t);
+            return true;
+        });
     }
 
     @Override
@@ -82,8 +82,6 @@ public class TaskAdapter extends RecyclerView.Adapter<TaskAdapter.Holder> {
         final TextView title;
         final TextView notes;
         final TextView time;
-        final Button edit;
-        final Button delete;
 
         Holder(View v) {
             super(v);
@@ -91,8 +89,6 @@ public class TaskAdapter extends RecyclerView.Adapter<TaskAdapter.Holder> {
             title = v.findViewById(R.id.tvTitle);
             notes = v.findViewById(R.id.tvNotes);
             time = v.findViewById(R.id.tvTime);
-            edit = v.findViewById(R.id.btnEdit);
-            delete = v.findViewById(R.id.btnDelete);
         }
     }
 }

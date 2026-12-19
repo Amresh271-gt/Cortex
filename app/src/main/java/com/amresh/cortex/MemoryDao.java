@@ -27,4 +27,11 @@ public interface MemoryDao {
     /** Used for backups and de-duplication on restore. */
     @Query("SELECT * FROM memories")
     List<Memory> getAll();
+
+    @Query("SELECT * FROM memories WHERE id = :id LIMIT 1")
+    Memory getById(long id);
+
+    /** Memories whose reminder is still in the future (used to re-set alarms after a reboot). */
+    @Query("SELECT * FROM memories WHERE remindAt > :now")
+    List<Memory> getUpcomingReminders(long now);
 }

@@ -4,7 +4,6 @@ import android.text.format.DateFormat;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.Button;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -19,13 +18,8 @@ public class MemoryAdapter extends RecyclerView.Adapter<MemoryAdapter.Holder> {
         /** Tapping the row opens the read-only view. */
         void onView(Memory memory);
 
-        void onPin(Memory memory);
-
-        void onCopy(Memory memory);
-
-        void onEdit(Memory memory);
-
-        void onDelete(Memory memory);
+        /** Long press: the options (pin, reminder, copy, edit, delete) are shown by the screen. */
+        void onLongPress(Memory memory);
     }
 
     private final List<Memory> items = new ArrayList<>();
@@ -51,7 +45,7 @@ public class MemoryAdapter extends RecyclerView.Adapter<MemoryAdapter.Holder> {
     @Override
     public void onBindViewHolder(@NonNull Holder h, int position) {
         final Memory m = items.get(position);
-        h.title.setText(m.title);
+        h.title.setText(m.pinned ? "📌 " + m.title : m.title);
 
         if (m.content != null && !m.content.trim().isEmpty()) {
             h.content.setText(m.content);
@@ -62,17 +56,18 @@ public class MemoryAdapter extends RecyclerView.Adapter<MemoryAdapter.Holder> {
 
         boolean hasTag = m.tag != null && !m.tag.trim().isEmpty();
         String tagText = hasTag ? m.tag : h.itemView.getContext().getString(R.string.mem_untagged);
-        h.meta.setText(h.itemView.getContext().getString(R.string.mem_meta_format,
-                tagText, DateFormat.format("d MMM yyyy", m.createdAt)));
-
-        // Pin looks "on" when pinned and faded when not.
-        h.pin.setAlpha(m.pinned ? 1f : 0.3f);
+        String meta = h.itemView.getContext().getString(R.string.mem_meta_format,
+                tagText, DateFormat.format("d MMM yyyy", m.createdAt));
+        if (m.remindAt > 0) {
+            meta += "  ·  🔔 " + DateFormat.format("d MMM, h:mm a", m.remindAt);
+        }
+        h.meta.setText(meta);
 
         h.itemView.setOnClickListener(v -> listener.onView(m));
-        h.pin.setOnClickListener(v -> listener.onPin(m));
-        h.copy.setOnClickListener(v -> listener.onCopy(m));
-        h.edit.setOnClickListener(v -> listener.onEdit(m));
-        h.delete.setOnClickListener(v -> listener.onDelete(m));
+        h.itemView.setOnLongClickListener(v -> {
+            listener.onLongPress(m);
+            return true;
+        });
     }
 
     @Override
@@ -84,20 +79,12 @@ public class MemoryAdapter extends RecyclerView.Adapter<MemoryAdapter.Holder> {
         final TextView title;
         final TextView content;
         final TextView meta;
-        final Button pin;
-        final Button copy;
-        final Button edit;
-        final Button delete;
 
         Holder(View v) {
             super(v);
             title = v.findViewById(R.id.tvMemTitle);
             content = v.findViewById(R.id.tvMemContent);
             meta = v.findViewById(R.id.tvMemMeta);
-            pin = v.findViewById(R.id.btnMemPin);
-            copy = v.findViewById(R.id.btnMemCopy);
-            edit = v.findViewById(R.id.btnMemEdit);
-            delete = v.findViewById(R.id.btnMemDelete);
         }
     }
 }
